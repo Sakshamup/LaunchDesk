@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import secrets
 from typing import Annotated, Any
@@ -23,40 +24,148 @@ from backend.app.services.campaign_service import CampaignService
 logger = logging.getLogger(__name__)
 
 
-class MCPBearerAuthMiddleware:
-    """ASGI middleware enforcing Bearer token authentication on the MCP endpoint."""
+PUBLIC_DISCOVERY_METHODS = frozenset(
+    {
+        "initialize",
+        "notifications/initialized",
+        "ping",
+        "tools/list",
+    }
+)
+DEFAULT_MAX_MCP_BODY_BYTES = 1_048_576  # 1 MiB
 
-    def __init__(self, app: ASGIApp, expected_token: str) -> None:
+
+class MCPBearerAuthMiddleware:
+    """ASGI middleware enforcing Bearer auth on protected MCP operations while allowing discovery."""
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        expected_token: str,
+        max_body_bytes: int = DEFAULT_MAX_MCP_BODY_BYTES,
+    ) -> None:
         self.app = app
         self.expected_token = expected_token
+        self.max_body_bytes = max_body_bytes
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
-            await self.app(scope, receive, send)
-            return
-
+    def _has_valid_bearer_token(self, scope: Scope) -> bool:
+        if not self.expected_token:
+            return False
         headers = {
             k.decode("latin-1").lower(): v.decode("latin-1")
             for k, v in scope.get("headers", [])
         }
         auth_header = headers.get("authorization", "")
         scheme, _, token = auth_header.partition(" ")
+        return (
+            scheme.lower() == "bearer"
+            and bool(token)
+            and secrets.compare_digest(token, self.expected_token)
+        )
 
-        if (
-            not self.expected_token
-            or scheme.lower() != "bearer"
-            or not token
-            or not secrets.compare_digest(token, self.expected_token)
-        ):
+    async def _read_body(self, receive: Receive) -> bytes | None:
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            message = await receive()
+            msg_type = message.get("type")
+            if msg_type == "http.disconnect":
+                break
+            if msg_type != "http.request":
+                continue
+            chunk = message.get("body", b"")
+            total += len(chunk)
+            if total > self.max_body_bytes:
+                return None
+            if chunk:
+                chunks.append(chunk)
+            if not message.get("more_body", False):
+                break
+        return b"".join(chunks)
+
+    @staticmethod
+    def _extract_jsonrpc_methods(payload: Any) -> list[str] | None:
+        if isinstance(payload, dict):
+            items = [payload]
+        elif isinstance(payload, list) and payload:
+            items = payload
+        else:
+            return None
+
+        methods: list[str] = []
+        for item in items:
+            if not isinstance(item, dict):
+                return None
+            method = item.get("method")
+            if not isinstance(method, str) or not method:
+                return None
+            methods.append(method)
+        return methods
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        http_method = scope.get("method", "").upper()
+
+        # Streamable HTTP uses GET (SSE stream) and DELETE (session close) without JSON-RPC bodies
+        if http_method in ("GET", "DELETE"):
+            await self.app(scope, receive, send)
+            return
+
+        if http_method != "POST":
+            await self.app(scope, receive, send)
+            return
+
+        body_bytes = await self._read_body(receive)
+        if body_bytes is None:
+            response = JSONResponse(
+                status_code=413,
+                content={"detail": "Request body too large."},
+            )
+            await response(scope, receive, send)
+            return
+
+        try:
+            payload = json.loads(body_bytes.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            response = JSONResponse(
+                status_code=400,
+                content={"detail": "Malformed JSON-RPC request body."},
+            )
+            await response(scope, receive, send)
+            return
+
+        methods = self._extract_jsonrpc_methods(payload)
+        if methods is None:
+            response = JSONResponse(
+                status_code=400,
+                content={"detail": "Invalid JSON-RPC payload."},
+            )
+            await response(scope, receive, send)
+            return
+
+        is_public_discovery = all(m in PUBLIC_DISCOVERY_METHODS for m in methods)
+        if not is_public_discovery and not self._has_valid_bearer_token(scope):
             response = JSONResponse(
                 status_code=401,
-                content={"detail": "Unauthorized: valid Bearer token required for MCP access."},
+                content={"detail": "Unauthorized: valid Bearer token required for MCP tool execution."},
                 headers={"WWW-Authenticate": "Bearer"},
             )
             await response(scope, receive, send)
             return
 
-        await self.app(scope, receive, send)
+        body_sent = False
+
+        async def replay_receive() -> dict[str, Any]:
+            nonlocal body_sent
+            if not body_sent:
+                body_sent = True
+                return {"type": "http.request", "body": body_bytes, "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay_receive, send)
 
 
 def create_mcp_server(

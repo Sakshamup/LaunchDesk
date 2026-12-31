@@ -22,15 +22,17 @@ This guide explains how to connect **Claude** to LaunchDesk using Claude's **rem
 
 ## 2. Required Authentication Configuration
 
-LaunchDesk protects `/mcp/` with HTTP Bearer token authentication (`MCPBearerAuthMiddleware`).
+LaunchDesk uses **discovery-compatible API-key authentication** on `/mcp/`:
+- **Public MCP Discovery:** `initialize`, `notifications/initialized`, `ping`, and `tools/list` work without a token so Claude can discover the server and its 6 tools during connector setup.
+- **Protected MCP Execution:** `tools/call` (creating, listing, reading, updating, publishing, and deleting campaigns) requires `Authorization: Bearer <MCP_AUTH_TOKEN>`.
 
-1. Set a strong secret in `.env` (never commit `.env` to version control):
+1. Set a strong secret in `.env` (or Render Environment Variables):
    ```env
-   BASE_URL=https://<your-public-domain>
+   BASE_URL=https://launchdesk-v1uq.onrender.com
    MCP_AUTH_TOKEN=<your-strong-random-secret>
    ```
-   For local development only, `.env.example` / `Settings` defaults `MCP_AUTH_TOKEN` to `launchdesk-dev-mcp-token`.
-2. Any request to `/mcp/` without `Authorization: Bearer <MCP_AUTH_TOKEN>` is rejected with `401 Unauthorized`.
+   For local development only, `Settings` defaults `MCP_AUTH_TOKEN` to `launchdesk-dev-mcp-token`.
+2. Any `tools/call` request without a valid Bearer token is rejected with `401 Unauthorized`.
 
 ---
 
@@ -38,16 +40,15 @@ LaunchDesk protects `/mcp/` with HTTP Bearer token authentication (`MCPBearerAut
 
 Follow these steps in Claude to add LaunchDesk as a custom MCP connector:
 
-1. Ensure LaunchDesk is running and reachable over HTTPS (e.g., `https://<your-public-domain>/mcp/`).
-2. Open **Claude** → **Settings** → **Connectors** (or **Integrations** → **Add custom connector**).
-3. Enter the connector details:
+1. **Step 1 — Enter MCP URL:**
+   - Open **Claude** → **Settings** → **Connectors** → **Add custom connector**.
    - **Name:** `LaunchDesk`
-   - **Remote MCP Server URL:** `https://<your-public-domain>/mcp/`
-   - **Transport:** `Streamable HTTP`
-   - **Authentication / Headers:**
-     - Header Name: `Authorization`
-     - Header Value: `Bearer <your-MCP_AUTH_TOKEN>`
-4. Save the connector and verify that Claude discovers all **6** LaunchDesk tools:
+   - **Remote MCP Server URL:** `https://launchdesk-v1uq.onrender.com/mcp/`
+2. **Step 2 — Configure API Key Authentication:**
+   - Select **API key** authentication.
+   - Choose **`Authorization: Bearer`**.
+   - Paste the **raw `MCP_AUTH_TOKEN`** value as the key (do **not** type `Bearer `—Claude automatically adds the `Bearer ` prefix).
+3. Save the connector and verify that Claude discovers all **6** LaunchDesk tools:
    - `create_campaign`
    - `list_campaigns`
    - `get_campaign`

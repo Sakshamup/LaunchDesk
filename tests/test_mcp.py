@@ -77,21 +77,68 @@ class TestLaunchDeskMCPServer(unittest.TestCase):
         cls.server.should_exit = True
         cls.thread.join(timeout=5.0)
 
-    def test_mcp_rejects_unauthorized_requests(self) -> None:
+    def test_mcp_public_discovery_without_token_and_protected_tool_call(self) -> None:
+        async def _discover_without_token() -> None:
+            # A, B, C, G: initialize, notifications/initialized, ping, and tools/list
+            # all succeed without an Authorization header via Streamable HTTP
+            async with streamable_http_client(self.mcp_url) as (read_stream, write_stream):
+                async with ClientSession(read_stream, write_stream) as session:
+                    init_res = await session.initialize()
+                    self.assertEqual(init_res.server_info.name, "LaunchDesk")
+
+                    await session.send_ping()
+
+                    tools_result = await session.list_tools()
+                    tool_names = {t.name for t in tools_result.tools}
+                    self.assertEqual(
+                        tool_names,
+                        {
+                            "create_campaign",
+                            "list_campaigns",
+                            "get_campaign",
+                            "update_campaign",
+                            "publish_campaign",
+                            "delete_campaign",
+                        },
+                    )
+
+        anyio.run(_discover_without_token)
+
+        # D: tools/call without token returns HTTP 401
         no_auth = httpx2.post(
             self.mcp_url,
-            json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+            json={
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {"name": "list_campaigns", "arguments": {}},
+            },
             timeout=5.0,
         )
         self.assertEqual(no_auth.status_code, 401)
 
+        # E: tools/call with invalid token returns HTTP 401
         bad_auth = httpx2.post(
             self.mcp_url,
             headers={"Authorization": "Bearer wrong-token"},
-            json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+            json={
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "list_campaigns", "arguments": {}},
+            },
             timeout=5.0,
         )
         self.assertEqual(bad_auth.status_code, 401)
+
+        # Malformed JSON-RPC returns HTTP 400 safely
+        malformed = httpx2.post(
+            self.mcp_url,
+            content=b"{not-valid-json",
+            headers={"Content-Type": "application/json"},
+            timeout=5.0,
+        )
+        self.assertEqual(malformed.status_code, 400)
 
     def test_mcp_streamable_http_full_campaign_lifecycle(self) -> None:
         async def _run() -> None:
