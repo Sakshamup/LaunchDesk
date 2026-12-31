@@ -1,38 +1,14 @@
-"""Security utilities: API Bearer auth, rate limiting, and security headers."""
+"""Security utilities: rate limiting and security headers."""
 
 from __future__ import annotations
 
-import secrets
 import time
 from collections import defaultdict, deque
 from threading import Lock
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import status
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
-
-from backend.app.core.config import Settings, get_settings
-
-
-def require_api_auth(request: Request) -> None:
-    """Enforce Bearer token auth on private API routes when API_AUTH_TOKEN is configured."""
-    settings: Settings = getattr(request.app.state, "settings", None) or get_settings()
-    expected = settings.api_auth_token.strip()
-    if not expected:
-        return
-
-    auth_header = request.headers.get("authorization", "")
-    scheme, _, token = auth_header.partition(" ")
-    if (
-        scheme.lower() != "bearer"
-        or not token
-        or not secrets.compare_digest(token, expected)
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Unauthorized: valid API Bearer token required.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
 
 
 class RateLimitMiddleware:

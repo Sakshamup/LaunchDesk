@@ -13,8 +13,8 @@ Business owners use **Claude** to write marketing campaign copy and promotional 
 - **Problem Solved:** Small business owners struggle to turn AI-drafted marketing ideas into organized, editable, shareable promotional campaigns without paying for bloated website builders or manually copy-pasting between chat windows and spreadsheets.
 - **Target Customers:** Local businesses, cafes, bakeries, boutiques, salons, and service providers who already use Claude for marketing copy and need a lightweight system of record to manage and publish offers.
 - **Key Product Features:**
-  - **MCP Server (`/mcp/`):** Official Python MCP SDK (`mcp==2.4.1`) with Streamable HTTP transport and Bearer token auth.
-  - **SaaS Dashboard (`/`):** Responsive HTML5/CSS3/Vanilla JS dashboard with metrics, filtering, search, creation/editing forms, and delete confirmation.
+  - **MCP Server (`/mcp/`):** Official Python MCP SDK (`mcp==2.4.1`) with Streamable HTTP transport and separate Bearer token auth (`MCP_AUTH_TOKEN`).
+  - **SaaS Dashboard (`/`):** Publicly accessible, zero-login HTML5/CSS3/Vanilla JS dashboard (shared public workspace) with metrics, filtering, search, creation/editing forms, and delete confirmation.
   - **Lifecycle Management:** `draft` → `published` → `archived` transitions with validation and unique `public_slug` enforcement.
   - **Public Campaign Pages (`/c/{slug}`):** Shareable landing pages that only expose `published` campaigns.
 

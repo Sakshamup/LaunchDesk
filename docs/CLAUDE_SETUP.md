@@ -14,9 +14,9 @@ This guide explains how to connect **Claude** to LaunchDesk using Claude's **rem
   ```
 - **Production HTTPS URL (for Claude Remote Connector):**
   ```text
-  https://<your-public-domain>/mcp/
+  https://launchdesk-v1uq.onrender.com/mcp/
   ```
-  > Claude's remote MCP connector requires a publicly reachable **HTTPS** URL. For local testing before deploying to a cloud host (Render, Railway, Fly.io, Cloud Run, etc.), you can expose `http://127.0.0.1:8000` over HTTPS using a tunnel such as `cloudflared` or `ngrok`.
+  > LaunchDesk's web dashboard (`https://launchdesk-v1uq.onrender.com/`) is a public workspace with no login required, while the `/mcp/` endpoint remains protected by a separate `MCP_AUTH_TOKEN` Bearer token.
 
 ---
 

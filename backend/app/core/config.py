@@ -28,7 +28,6 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./launchdesk.db"
     cors_origins: str = "http://127.0.0.1:8000,http://localhost:8000"
 
-    api_auth_token: str = ""
     mcp_auth_token: str = "launchdesk-dev-mcp-token"
     rate_limit_per_minute: int = 120
 

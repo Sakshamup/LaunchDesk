@@ -681,12 +681,6 @@
                 placeholder="Leave blank to use current origin (${escapeHtml(window.location.origin)})" />
               <span class="form-hint">Currently targeting: <code>${escapeHtml(currentBaseUrl)}</code></span>
             </div>
-            <div class="form-group" style="margin-top: 14px;">
-              <label class="form-label" for="api-auth-token">API Bearer Token (if enabled in production)</label>
-              <input class="form-control" id="api-auth-token" type="password"
-                value="${escapeHtml(API.getAuthToken())}"
-                placeholder="Optional in local dev; required when API_AUTH_TOKEN is set" />
-            </div>
             <div class="form-actions" style="justify-content: flex-start;">
               <button type="submit" class="btn btn-primary">Save Settings</button>
               <button type="button" id="check-health-btn" class="btn btn-secondary">Test Connection</button>
@@ -726,7 +720,6 @@
     settingsForm.addEventListener("submit", (e) => {
       e.preventDefault();
       API.setBaseUrl(document.getElementById("api-base-url").value);
-      API.setAuthToken(document.getElementById("api-auth-token").value);
       showToast("Settings saved.", "success");
       refreshApiHealthIndicator();
       renderSettings();

@@ -3,7 +3,6 @@
  */
 (function (global) {
   const STORAGE_KEY = "launchdesk_api_base_url";
-  const TOKEN_KEY = "launchdesk_api_auth_token";
 
   function getBaseUrl() {
     const saved = global.localStorage ? global.localStorage.getItem(STORAGE_KEY) : "";
@@ -20,26 +19,10 @@
     }
   }
 
-  function getAuthToken() {
-    return global.localStorage ? global.localStorage.getItem(TOKEN_KEY) || "" : "";
-  }
-
-  function setAuthToken(token) {
-    if (!global.localStorage) return;
-    const cleaned = (token || "").trim();
-    if (cleaned) {
-      global.localStorage.setItem(TOKEN_KEY, cleaned);
-    } else {
-      global.localStorage.removeItem(TOKEN_KEY);
-    }
-  }
-
   async function request(path, options = {}) {
     const url = `${getBaseUrl()}${path}`;
-    const token = getAuthToken();
     const headers = Object.assign(
       { "Content-Type": "application/json" },
-      token ? { Authorization: `Bearer ${token}` } : {},
       options.headers || {}
     );
 
@@ -87,8 +70,6 @@
   global.LaunchDeskAPI = {
     getBaseUrl,
     setBaseUrl,
-    getAuthToken,
-    setAuthToken,
     health: () => request("/api/health"),
     listCampaigns: (params = {}) => {
       const qs = new URLSearchParams();

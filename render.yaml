@@ -20,8 +20,6 @@ services:
         value: https://launchdesk-v1uq.onrender.com
       - key: RATE_LIMIT_PER_MINUTE
         value: "120"
-      - key: API_AUTH_TOKEN
-        generateValue: true
       - key: MCP_AUTH_TOKEN
         generateValue: true
       - key: DATABASE_URL

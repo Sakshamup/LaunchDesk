@@ -216,35 +216,32 @@ class TestLaunchDeskAPI(unittest.TestCase):
         self.assertEqual(resp.headers.get("x-content-type-options"), "nosniff")
         self.assertEqual(resp.headers.get("x-frame-options"), "DENY")
 
-    def test_api_auth_token_enforcement(self) -> None:
-        protected_settings = Settings(
-            database_url=":memory:",
-            api_auth_token="super-secret-api-token",
-        )
-        protected_app = create_app(
-            settings=protected_settings,
-            db_manager=DatabaseManager(":memory:"),
-        )
-        with TestClient(protected_app) as client:
-            # Private management endpoints reject missing/invalid token
-            no_auth = client.get("/api/campaigns")
-            self.assertEqual(no_auth.status_code, 401)
+    def test_public_dashboard_and_campaign_lifecycle_without_auth(self) -> None:
+        # Homepage & API work directly without any Authorization header
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertIn("Shared Public Workspace", home.text)
 
-            bad_auth = client.get(
-                "/api/campaigns",
-                headers={"Authorization": "Bearer wrong-token"},
-            )
-            self.assertEqual(bad_auth.status_code, 401)
+        list_resp = self.client.get("/api/campaigns")
+        self.assertEqual(list_resp.status_code, 200)
 
-            # Valid token succeeds
-            ok_auth = client.get(
-                "/api/campaigns",
-                headers={"Authorization": "Bearer super-secret-api-token"},
-            )
-            self.assertEqual(ok_auth.status_code, 200)
+        created = self.client.post("/api/campaigns", json=_sample_campaign_payload())
+        self.assertEqual(created.status_code, 201)
+        cid = created.json()["id"]
+        slug = created.json()["public_slug"]
 
-            # Health remains accessible
-            self.assertEqual(client.get("/api/health").status_code, 200)
+        updated = self.client.put(f"/api/campaigns/{cid}", json={"title": "Publicly Edited"})
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json()["title"], "Publicly Edited")
+
+        published = self.client.post(f"/api/campaigns/{cid}/publish")
+        self.assertEqual(published.status_code, 200)
+
+        public_page = self.client.get(f"/api/public/campaigns/{slug}")
+        self.assertEqual(public_page.status_code, 200)
+
+        deleted = self.client.delete(f"/api/campaigns/{cid}")
+        self.assertEqual(deleted.status_code, 204)
 
     def test_rate_limiting_enforced(self) -> None:
         limited_settings = Settings(

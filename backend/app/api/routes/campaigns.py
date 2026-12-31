@@ -5,7 +5,6 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from backend.app.api.dependencies import get_campaign_service
-from backend.app.core.security import require_api_auth
 from backend.app.models.campaign import CampaignStatus
 from backend.app.schemas.campaign import (
     CampaignCreate,
@@ -19,7 +18,6 @@ from backend.app.services.campaign_service import CampaignService
 router = APIRouter(
     prefix="/api/campaigns",
     tags=["Campaigns"],
-    dependencies=[Depends(require_api_auth)],
 )
 
 
