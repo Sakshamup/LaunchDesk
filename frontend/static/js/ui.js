@@ -2,6 +2,73 @@
  * Reusable UI helpers: escaping, formatting, loading skeletons, toasts, and modals.
  */
 (function (global) {
+  const COVER_LIBRARY = [
+    {
+      id: "coffee-cafe",
+      label: "Coffee & Cafes",
+      url: "/static/images/coffee-cafe.webp",
+      alt: "Two porcelain cups of artisan espresso with latte art on a warm wooden cafe table",
+    },
+    {
+      id: "restaurant-food",
+      label: "Restaurants & Food",
+      url: "/static/images/restaurant-food.webp",
+      alt: "Freshly prepared cafe brunch sandwich served in warm sunlight on a wooden table",
+    },
+    {
+      id: "fashion-boutique",
+      label: "Fashion & Boutiques",
+      url: "/static/images/fashion-boutique.webp",
+      alt: "Curated boutique storefront displaying tailored dresses and seasonal apparel",
+    },
+    {
+      id: "beauty-salon",
+      label: "Beauty & Salons",
+      url: "/static/images/beauty-salon.webp",
+      alt: "Warm cedar-paneled spa and beauty salon interior with tranquil water feature",
+    },
+    {
+      id: "bakery-dessert",
+      label: "Bakery & Desserts",
+      url: "/static/images/bakery-dessert.webp",
+      alt: "Golden flaky freshly baked croissant on a white porcelain plate",
+    },
+    {
+      id: "fitness-wellness",
+      label: "Fitness & Wellness",
+      url: "/static/images/fitness-wellness.webp",
+      alt: "Modern fitness and wellness studio overlooking a sunlit indoor lap pool",
+    },
+    {
+      id: "retail-products",
+      label: "Retail Products",
+      url: "/static/images/retail-products.webp",
+      alt: "Artisan ceramic vessel being shaped by hand on a studio pottery wheel",
+    },
+    {
+      id: "events-seasonal",
+      label: "Events & Seasonal",
+      url: "/static/images/events-seasonal.webp",
+      alt: "Hand-painted seasonal glass lanterns glowing at an artisan market",
+    },
+  ];
+
+  function resolveCoverAsset(coverImage, campaignType) {
+    if (coverImage) {
+      const exact = COVER_LIBRARY.find((item) => item.id === coverImage);
+      if (exact) return exact;
+    }
+    const cat = String(campaignType || "").toLowerCase();
+    if (/coffee|cafe|espresso|latte|tea/.test(cat)) return COVER_LIBRARY[0];
+    if (/bakery|pastry|dessert|cake|bread|gelato/.test(cat)) return COVER_LIBRARY[4];
+    if (/food|restaurant|dining|brunch|bistro|kitchen/.test(cat)) return COVER_LIBRARY[1];
+    if (/fashion|boutique|apparel|clothing|wear/.test(cat)) return COVER_LIBRARY[2];
+    if (/beauty|salon|spa|skin|hair|cosmetic/.test(cat)) return COVER_LIBRARY[3];
+    if (/fitness|wellness|yoga|gym|pilates|health/.test(cat)) return COVER_LIBRARY[5];
+    if (/retail|product|shop|store|craft|ceramic/.test(cat)) return COVER_LIBRARY[6];
+    return COVER_LIBRARY[7];
+  }
+
   function escapeHtml(value) {
     if (value === null || value === undefined) return "";
     return String(value)
@@ -96,6 +163,8 @@
   }
 
   global.LaunchDeskUI = {
+    COVER_LIBRARY,
+    resolveCoverAsset,
     escapeHtml,
     formatDate,
     statusBadge,

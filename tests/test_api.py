@@ -211,6 +211,15 @@ class TestLaunchDeskAPI(unittest.TestCase):
         css_resp = self.client.get("/static/css/styles.css")
         self.assertEqual(css_resp.status_code, 200)
 
+        covers_resp = self.client.get("/api/public/covers")
+        self.assertEqual(covers_resp.status_code, 200)
+        covers = covers_resp.json()["items"]
+        self.assertEqual(len(covers), 8)
+        for asset in covers:
+            img_resp = self.client.get(asset["url"])
+            self.assertEqual(img_resp.status_code, 200, f"Missing cover image: {asset['url']}")
+            self.assertGreater(len(img_resp.content), 1000)
+
     def test_security_headers_present(self) -> None:
         resp = self.client.get("/api/health")
         self.assertEqual(resp.headers.get("x-content-type-options"), "nosniff")

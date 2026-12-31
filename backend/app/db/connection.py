@@ -158,3 +158,14 @@ class DatabaseManager:
         with self.get_connection() as conn:
             for stmt in statements:
                 conn.execute(stmt)
+            self._migrate_cover_image_column(conn)
+
+    def _migrate_cover_image_column(self, conn: Any) -> None:
+        """Safely add cover_image column to existing campaigns tables without losing data."""
+        if self.is_postgres:
+            conn.execute("ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS cover_image TEXT")
+            return
+        rows = conn.execute("PRAGMA table_info(campaigns)").fetchall()
+        columns = {row["name"] for row in rows}
+        if "cover_image" not in columns:
+            conn.execute("ALTER TABLE campaigns ADD COLUMN cover_image TEXT")

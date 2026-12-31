@@ -8,6 +8,7 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Any, Protocol
 
+from backend.app.core.cover_library import VALID_COVER_IDS
 from backend.app.core.exceptions import (
     CampaignNotFoundError,
     DatabaseError,
@@ -39,6 +40,7 @@ _UPDATABLE_FIELDS = frozenset(
         "end_date",
         "status",
         "public_slug",
+        "cover_image",
     }
 )
 
@@ -98,6 +100,19 @@ def _validate_status(value: Any) -> CampaignStatus:
     raise ValidationError("status must be one of: draft, published, archived.")
 
 
+def _validate_cover_image(value: Any) -> str | None:
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str):
+        raise ValidationError("cover_image must be a valid cover identifier string.")
+    cleaned = value.strip().lower()
+    if cleaned not in VALID_COVER_IDS:
+        raise ValidationError(
+            f"Unsupported cover_image '{cleaned}'. Valid options: {', '.join(sorted(VALID_COVER_IDS))}"
+        )
+    return cleaned
+
+
 def _is_unique_slug_error(exc: Exception) -> bool:
     msg = str(exc).lower()
     return (
@@ -122,6 +137,7 @@ def _row_to_campaign(row: Any) -> Campaign:
         public_slug=row["public_slug"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
+        cover_image=row["cover_image"] if "cover_image" in row.keys() else None,
     )
 
 
@@ -163,6 +179,7 @@ class SQLiteCampaignRepository:
         _validate_date_range(start_date, end_date)
 
         status = _validate_status(data.get("status", CampaignStatus.DRAFT))
+        cover_image = _validate_cover_image(data.get("cover_image"))
 
         raw_slug = data.get("public_slug")
         if raw_slug is not None and str(raw_slug).strip() != "":
@@ -178,8 +195,8 @@ class SQLiteCampaignRepository:
         INSERT INTO campaigns (
             id, title, business_name, campaign_type, description,
             offer_details, call_to_action, start_date, end_date,
-            status, public_slug, created_at, updated_at
-        ) VALUES ({', '.join([ph] * 13)})
+            status, public_slug, created_at, updated_at, cover_image
+        ) VALUES ({', '.join([ph] * 14)})
         """
         params = (
             campaign_id,
@@ -195,6 +212,7 @@ class SQLiteCampaignRepository:
             public_slug,
             now,
             now,
+            cover_image,
         )
 
         try:
@@ -301,6 +319,10 @@ class SQLiteCampaignRepository:
                 validated_slug = normalize_slug(str(value))
                 set_clauses.append(f"public_slug = {ph}")
                 params.append(validated_slug)
+            elif field == "cover_image":
+                validated_cover = _validate_cover_image(value)
+                set_clauses.append(f"cover_image = {ph}")
+                params.append(validated_cover)
 
         _validate_date_range(new_start, new_end)
 

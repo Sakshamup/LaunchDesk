@@ -41,6 +41,11 @@ class CampaignCreate(BaseModel):
         max_length=120,
         description="Optional unique URL slug; auto-generated from title if omitted",
     )
+    cover_image: str | None = Field(
+        default=None,
+        max_length=60,
+        description="Optional cover image identifier from LaunchDesk cover library",
+    )
     status: CampaignStatus = Field(default=CampaignStatus.DRAFT, description="Initial campaign status")
 
     @field_validator(
@@ -77,6 +82,7 @@ class CampaignUpdate(BaseModel):
     start_date: date | None = None
     end_date: date | None = None
     public_slug: str | None = Field(default=None, min_length=1, max_length=120)
+    cover_image: str | None = Field(default=None, max_length=60)
     status: CampaignStatus | None = None
 
     @field_validator(
@@ -122,6 +128,7 @@ class CampaignResponse(BaseModel):
     end_date: str | None
     status: CampaignStatus
     public_slug: str
+    cover_image: str | None = None
     created_at: str
     updated_at: str
 
@@ -141,6 +148,7 @@ class PublicCampaignResponse(BaseModel):
     start_date: str | None
     end_date: str | None
     public_slug: str
+    cover_image: str | None = None
     updated_at: str
 
 

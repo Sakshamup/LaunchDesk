@@ -14,6 +14,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from backend.app.core.config import Settings
+from backend.app.core.cover_library import VALID_COVER_IDS
 from backend.app.core.exceptions import DatabaseError, LaunchDeskError
 from backend.app.db.connection import DatabaseManager
 from backend.app.models.campaign import CampaignStatus
@@ -208,6 +209,7 @@ def create_mcp_server(
         start_date: Annotated[str | None, Field(default=None, description="Optional start date (YYYY-MM-DD)")] = None,
         end_date: Annotated[str | None, Field(default=None, description="Optional end date (YYYY-MM-DD)")] = None,
         public_slug: Annotated[str | None, Field(default=None, max_length=120, description="Optional unique URL slug")] = None,
+        cover_image: Annotated[str | None, Field(default=None, description=f"Optional cover image ID from library: {', '.join(sorted(VALID_COVER_IDS))}")] = None,
     ) -> dict[str, Any]:
         try:
             payload = CampaignCreate(
@@ -220,6 +222,7 @@ def create_mcp_server(
                 start_date=start_date,
                 end_date=end_date,
                 public_slug=public_slug,
+                cover_image=cover_image,
             )
             campaign = _service().create_campaign(payload)
             return {
@@ -312,6 +315,7 @@ def create_mcp_server(
         start_date: Annotated[str | None, Field(default=None, description="Start date (YYYY-MM-DD)")] = None,
         end_date: Annotated[str | None, Field(default=None, description="End date (YYYY-MM-DD)")] = None,
         public_slug: Annotated[str | None, Field(default=None, min_length=1, max_length=120, description="Unique public URL slug")] = None,
+        cover_image: Annotated[str | None, Field(default=None, description=f"Optional cover image ID: {', '.join(sorted(VALID_COVER_IDS))}")] = None,
         status: Annotated[str | None, Field(default=None, description="Lifecycle status: draft, published, or archived")] = None,
     ) -> dict[str, Any]:
         updates: dict[str, Any] = {}
@@ -325,6 +329,7 @@ def create_mcp_server(
             ("start_date", start_date),
             ("end_date", end_date),
             ("public_slug", public_slug),
+            ("cover_image", cover_image),
             ("status", status),
         ):
             if val is not None:

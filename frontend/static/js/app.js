@@ -3,6 +3,8 @@
  */
 (function () {
   const {
+    COVER_LIBRARY,
+    resolveCoverAsset,
     escapeHtml,
     formatDate,
     statusBadge,
@@ -16,7 +18,7 @@
   const contentEl = document.getElementById("app-content");
   const titleEl = document.getElementById("page-title");
   const breadcrumbCurrentEl = document.getElementById("breadcrumb-current");
-  const globalSearchInput = document.getElementById("global-search");
+  const topbarCreateBtn = document.getElementById("topbar-create-btn");
 
   const state = {
     campaigns: [],
@@ -28,6 +30,9 @@
     titleEl.textContent = title;
     if (breadcrumbCurrentEl) {
       breadcrumbCurrentEl.textContent = breadcrumbLabel;
+    }
+    if (topbarCreateBtn) {
+      topbarCreateBtn.style.display = activeRoute === "new" ? "none" : "inline-flex";
     }
     document.querySelectorAll(".nav-link").forEach((link) => {
       link.classList.toggle("active", link.dataset.route === activeRoute);
@@ -62,37 +67,23 @@
     });
   }
 
-  function setupGlobalSearch() {
-    if (!globalSearchInput) return;
-    globalSearchInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        state.searchQuery = globalSearchInput.value;
-        if (window.location.hash !== "#campaigns") {
-          window.location.hash = "#campaigns";
-        } else {
-          drawCampaignsList();
-        }
-      }
-    });
-  }
-
   async function refreshApiHealthIndicator() {
     const dot = document.getElementById("api-status-dot");
     const label = document.getElementById("api-status-label");
     try {
       const health = await API.health();
       dot.className = "status-dot status-dot-ok";
-      label.textContent = `LaunchDesk Online (${health.database})`;
+      label.textContent = `Studio Online (${health.database})`;
     } catch {
       dot.className = "status-dot status-dot-error";
-      label.textContent = "LaunchDesk Offline";
+      label.textContent = "Studio Offline";
     }
   }
 
-  // 1. Dashboard Overview
+  // 1. Editorial Studio Dashboard
   async function renderDashboard() {
     setHeader("Dashboard", "Overview", "dashboard");
-    contentEl.innerHTML = renderLoading("Loading campaign metrics...");
+    contentEl.innerHTML = renderLoading("Loading studio overview...");
 
     try {
       const data = await API.listCampaigns({ limit: 200 });
@@ -103,170 +94,181 @@
       const published = items.filter((c) => c.status === "published").length;
       const draft = items.filter((c) => c.status === "draft").length;
       const archived = items.filter((c) => c.status === "archived").length;
-      const recent = items.slice(0, 6);
+
+      const featured = items.find((c) => c.status === "published") || items[0] || null;
+      const featuredCover = featured
+        ? resolveCoverAsset(featured.cover_image, featured.campaign_type)
+        : COVER_LIBRARY[0];
+
+      const recentGallery = items.slice(0, 4);
+      const activityItems = [...items]
+        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+        .slice(0, 6);
 
       contentEl.innerHTML = `
-        <section class="welcome-banner" aria-label="Welcome">
+        <!-- A. Editorial Welcome Area -->
+        <section class="editorial-welcome" aria-label="Editorial Welcome">
           <div>
-            <h2 class="welcome-title">Good morning, welcome to LaunchDesk.</h2>
-            <p class="welcome-subtitle">Your marketing campaigns, organized and ready to launch.</p>
+            <span class="eyebrow">Campaign Studio</span>
+            <h2 class="editorial-headline">Good campaigns deserve to be seen.</h2>
+            <p class="editorial-subhead">Your ideas, offers and promotions &mdash; all ready to make an impact.</p>
+            <a href="#campaigns/new" class="btn btn-primary">Create Campaign</a>
           </div>
-          <a href="#campaigns/new" class="btn btn-primary">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>Create Campaign</span>
-          </a>
-        </section>
-
-        <section class="stats-grid" aria-label="Campaign Metrics">
-          <div class="stat-card">
-            <div class="stat-top">
-              <span class="stat-label">Total Campaigns</span>
-              <span class="stat-icon stat-icon-indigo" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 11l18-5v12L3 14v-3z"></path>
-                  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
-                </svg>
-              </span>
+          <div class="editorial-welcome-aside">
+            <span class="editorial-aside-label">Studio Shortcuts</span>
+            <div class="editorial-aside-links">
+              <a href="#campaigns" class="editorial-text-link">
+                <span>Browse All Campaigns</span>
+                <span>&rarr;</span>
+              </a>
+              <a href="#settings" class="editorial-text-link">
+                <span>System &amp; MCP Diagnostics</span>
+                <span>&rarr;</span>
+              </a>
             </div>
-            <div class="stat-value">${total}</div>
-            <div class="stat-hint">Saved in workspace database</div>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-top">
-              <span class="stat-label">Published</span>
-              <span class="stat-icon stat-icon-teal" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="2" y1="12" x2="22" y2="12"></line>
-                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                </svg>
-              </span>
-            </div>
-            <div class="stat-value">${published}</div>
-            <div class="stat-hint">Live on public campaign URLs</div>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-top">
-              <span class="stat-label">Drafts</span>
-              <span class="stat-icon stat-icon-amber" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 20h9"></path>
-                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                </svg>
-              </span>
-            </div>
-            <div class="stat-value">${draft}</div>
-            <div class="stat-hint">Ready for review &amp; editing</div>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-top">
-              <span class="stat-label">Archived</span>
-              <span class="stat-icon stat-icon-slate" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="21 8 21 21 3 21 3 8"></polyline>
-                  <rect x="1" y="3" width="22" height="5"></rect>
-                  <line x1="10" y1="12" x2="14" y2="12"></line>
-                </svg>
-              </span>
-            </div>
-            <div class="stat-value">${archived}</div>
-            <div class="stat-hint">Paused or completed offers</div>
           </div>
         </section>
 
-        <section class="quick-actions-grid" aria-label="Quick Actions">
-          <a href="#campaigns/new" class="quick-action-card">
-            <span class="stat-icon stat-icon-indigo" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-            </span>
-            <div class="quick-action-text">
-              <strong>Create a Campaign</strong>
-              <span>Draft &amp; preview a new offer</span>
-            </div>
-          </a>
-
-          <a href="#campaigns" class="quick-action-card">
-            <span class="stat-icon stat-icon-slate" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="8" y1="6" x2="21" y2="6"></line>
-                <line x1="8" y1="12" x2="21" y2="12"></line>
-                <line x1="8" y1="18" x2="21" y2="18"></line>
-                <line x1="3" y1="6" x2="3.01" y2="6"></line>
-                <line x1="3" y1="12" x2="3.01" y2="12"></line>
-                <line x1="3" y1="18" x2="3.01" y2="18"></line>
-              </svg>
-            </span>
-            <div class="quick-action-text">
-              <strong>View All Campaigns</strong>
-              <span>Search, filter, and organize</span>
-            </div>
-          </a>
-
-          <button type="button" id="quick-published-btn" class="quick-action-card" style="text-align: left;">
-            <span class="stat-icon stat-icon-teal" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-            </span>
-            <div class="quick-action-text">
-              <strong>Manage Published</strong>
-              <span>${published} active public campaign${published === 1 ? "" : "s"}</span>
-            </div>
-          </button>
+        <!-- B. Featured Campaign -->
+        <section class="featured-spread" aria-label="Featured Campaign">
+          <div class="featured-photo-col">
+            <img src="${escapeHtml(featuredCover.url)}" alt="${escapeHtml(featuredCover.alt)}" />
+          </div>
+          <div class="featured-body-col">
+            ${
+              featured
+                ? `<div>
+                    <div class="public-hero-badges" style="margin-bottom: 12px;">
+                      <span class="badge badge-category">Featured Campaign</span>
+                      ${statusBadge(featured.status)}
+                    </div>
+                    <h2 class="featured-title">${escapeHtml(featured.title)}</h2>
+                    <p class="featured-business">${escapeHtml(featured.business_name)}</p>
+                    <p class="featured-desc">${escapeHtml(featured.description)}</p>
+                  </div>
+                  <div class="table-actions">
+                    <a href="#campaigns/${encodeURIComponent(featured.id)}" class="btn btn-primary btn-sm">Open Campaign</a>
+                    ${
+                      featured.status === "published"
+                        ? `<a href="/c/${encodeURIComponent(featured.public_slug)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Public Page &#8599;</a>`
+                        : ""
+                    }
+                  </div>`
+                : `<div>
+                    <div class="public-hero-badges" style="margin-bottom: 12px;">
+                      <span class="badge badge-category">Studio Showcase</span>
+                    </div>
+                    <h2 class="featured-title">Ready for your first launch.</h2>
+                    <p class="featured-business">LaunchDesk Editorial Workspace</p>
+                    <p class="featured-desc">Draft a promotional offer here or ask Claude to create one directly through MCP. Your published campaigns appear here and on shareable landing pages.</p>
+                  </div>
+                  <div>
+                    <a href="#campaigns/new" class="btn btn-primary btn-sm">Create First Campaign</a>
+                  </div>`
+            }
+          </div>
         </section>
 
-        <section class="card">
+        <!-- C. Campaign Overview (Horizontal Strip) -->
+        <section class="metrics-strip" aria-label="Campaign Overview">
+          <div class="metric-cell">
+            <span class="metric-label">Total Campaigns</span>
+            <span class="metric-value">${total}</span>
+            <span class="metric-caption">Saved in database</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Published</span>
+            <span class="metric-value">${published}</span>
+            <span class="metric-caption">Live public pages</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Draft</span>
+            <span class="metric-value">${draft}</span>
+            <span class="metric-caption">In editorial review</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Archived</span>
+            <span class="metric-value">${archived}</span>
+            <span class="metric-caption">Completed offers</span>
+          </div>
+        </section>
+
+        <!-- D. Recent Campaigns (Variable-Size Editorial Gallery) -->
+        <section aria-label="Recent Campaigns">
           <div class="section-header">
-            <h2 class="section-title">Recently Created Campaigns</h2>
+            <h2 class="section-title">Recent Campaigns</h2>
             <a href="#campaigns" class="btn btn-secondary btn-sm">View All</a>
           </div>
           ${
-            recent.length === 0
-              ? `<div class="empty-state">
-                  <div class="empty-state-icon" aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M3 11l18-5v12L3 14v-3z"></path>
-                      <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
-                    </svg>
-                  </div>
+            recentGallery.length === 0
+              ? `<div class="card empty-state">
                   <h3>No campaigns yet</h3>
                   <p>Create your first campaign here or generate one directly from Claude via MCP.</p>
                   <a href="#campaigns/new" class="btn btn-primary">Create Campaign</a>
                 </div>`
+              : `<div class="editorial-gallery">
+                  ${recentGallery
+                    .map((c, idx) => {
+                      const cover = resolveCoverAsset(c.cover_image, c.campaign_type);
+                      const isLead = idx === 0 && recentGallery.length >= 2;
+                      return `
+                    <article class="gallery-card ${isLead ? "gallery-card-lead" : ""}">
+                      <div class="gallery-card-media">
+                        <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}" loading="lazy" />
+                      </div>
+                      <div class="gallery-card-body">
+                        <div class="campaign-card-top">
+                          <div>
+                            <h3 class="gallery-card-title">${escapeHtml(c.title)}</h3>
+                            <p class="gallery-card-business">${escapeHtml(c.business_name)}</p>
+                          </div>
+                          ${statusBadge(c.status)}
+                        </div>
+                        <span class="form-hint">Updated ${formatDate(c.updated_at)}</span>
+                      </div>
+                      <div class="gallery-card-footer">
+                        <a href="#campaigns/${encodeURIComponent(c.id)}" class="btn btn-secondary btn-sm">View</a>
+                        <a href="#campaigns/${encodeURIComponent(c.id)}/edit" class="btn btn-primary btn-sm">Edit</a>
+                      </div>
+                    </article>
+                  `;
+                    })
+                    .join("")}
+                </div>`
+          }
+        </section>
+
+        <!-- E. Activity Section (Real Database Updates) -->
+        <section class="card" aria-label="Recent Activity">
+          <div class="section-header" style="margin-bottom: 8px;">
+            <h2 class="section-title">Recent Activity</h2>
+            <span class="form-hint">Latest database updates</span>
+          </div>
+          ${
+            activityItems.length === 0
+              ? `<p class="form-hint" style="margin: 12px 0 0;">No campaign activity recorded yet.</p>`
               : `<div class="table-wrap">
                   <table class="data-table">
                     <thead>
                       <tr>
                         <th>Campaign</th>
                         <th>Business</th>
-                        <th>Type</th>
                         <th>Status</th>
-                        <th>Created</th>
-                        <th>Actions</th>
+                        <th>Last Updated</th>
+                        <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
-                      ${recent
+                      ${activityItems
                         .map(
                           (c) => `
                         <tr>
                           <td><strong>${escapeHtml(c.title)}</strong></td>
                           <td>${escapeHtml(c.business_name)}</td>
-                          <td><span class="badge badge-category">${escapeHtml(c.campaign_type)}</span></td>
                           <td>${statusBadge(c.status)}</td>
-                          <td>${formatDate(c.created_at)}</td>
-                          <td class="table-actions">
-                            <a href="#campaigns/${encodeURIComponent(c.id)}" class="btn btn-secondary btn-sm">View</a>
-                            <a href="#campaigns/${encodeURIComponent(c.id)}/edit" class="btn btn-secondary btn-sm">Edit</a>
+                          <td>${formatDate(c.updated_at)}</td>
+                          <td>
+                            <a href="#campaigns/${encodeURIComponent(c.id)}" class="btn btn-secondary btn-sm">Open</a>
                           </td>
                         </tr>
                       `
@@ -279,13 +281,6 @@
         </section>
       `;
 
-      const pubQuickBtn = document.getElementById("quick-published-btn");
-      if (pubQuickBtn) {
-        pubQuickBtn.addEventListener("click", () => {
-          state.filterStatus = "published";
-          window.location.hash = "#campaigns";
-        });
-      }
       animateView();
     } catch (err) {
       contentEl.innerHTML = renderError(`Failed to load dashboard: ${err.message}`);
@@ -382,21 +377,28 @@
             </div>`
           : `<div class="campaigns-grid">
               ${filtered
-                .map(
-                  (c) => `
-                <article class="card campaign-card">
+                .map((c, idx) => {
+                  const cover = resolveCoverAsset(c.cover_image, c.campaign_type);
+                  const isLead = idx === 0 && filtered.length >= 2;
+                  return `
+                <article class="card campaign-card ${isLead ? "campaign-card-featured" : ""}">
                   <div>
-                    <div class="campaign-card-top">
-                      <div>
-                        <h3 class="campaign-card-title">${escapeHtml(c.title)}</h3>
-                        <p class="campaign-card-business">${escapeHtml(c.business_name)}</p>
-                      </div>
-                      ${statusBadge(c.status)}
+                    <div class="campaign-card-cover-wrap">
+                      <img class="campaign-card-cover" src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}" loading="lazy" />
                     </div>
-                    <p class="campaign-card-excerpt">${escapeHtml(c.description)}</p>
-                    <div class="campaign-meta">
-                      <span class="badge badge-category">${escapeHtml(c.campaign_type)}</span>
-                      <span>Created ${formatDate(c.created_at)}</span>
+                    <div class="campaign-card-inner">
+                      <div class="campaign-card-top">
+                        <div>
+                          <h3 class="campaign-card-title">${escapeHtml(c.title)}</h3>
+                          <p class="campaign-card-business">${escapeHtml(c.business_name)}</p>
+                        </div>
+                        ${statusBadge(c.status)}
+                      </div>
+                      <p class="campaign-card-excerpt">${escapeHtml(c.description)}</p>
+                      <div class="campaign-meta">
+                        <span class="badge badge-category">${escapeHtml(c.campaign_type)}</span>
+                        <span>Updated ${formatDate(c.updated_at)}</span>
+                      </div>
                     </div>
                   </div>
                   <div class="campaign-card-actions">
@@ -414,8 +416,8 @@
                     </button>
                   </div>
                 </article>
-              `
-                )
+              `;
+                })
                 .join("")}
             </div>`
       }
@@ -481,6 +483,18 @@
         return;
       }
     }
+
+    let covers = COVER_LIBRARY;
+    try {
+      const coverRes = await API.listCovers();
+      if (coverRes && Array.isArray(coverRes.items) && coverRes.items.length > 0) {
+        covers = coverRes.items;
+      }
+    } catch {
+      covers = COVER_LIBRARY;
+    }
+
+    let selectedCoverId = existing && existing.cover_image ? existing.cover_image : "";
 
     contentEl.innerHTML = `
       <div class="editor-layout">
@@ -562,6 +576,27 @@
               </div>
             </div>
 
+            <div class="form-section">
+              <h2 class="form-section-title">Cover Photography (Optional)</h2>
+              <input type="hidden" id="cover_image" name="cover_image" value="${escapeHtml(selectedCoverId)}" />
+              <div class="cover-gallery-grid" id="cover-gallery-grid" role="radiogroup" aria-label="Choose a campaign cover image">
+                <button type="button" class="cover-option ${selectedCoverId === "" ? "selected" : ""}" data-cover-id="">
+                  <div class="cover-option-auto-box">Auto Match</div>
+                  <span class="cover-option-label">Category Fallback</span>
+                </button>
+                ${covers
+                  .map(
+                    (asset) => `
+                  <button type="button" class="cover-option ${selectedCoverId === asset.id ? "selected" : ""}" data-cover-id="${escapeHtml(asset.id)}">
+                    <img class="cover-thumb" src="${escapeHtml(asset.url)}" alt="${escapeHtml(asset.alt)}" loading="lazy" />
+                    <span class="cover-option-label">${escapeHtml(asset.label)}</span>
+                  </button>
+                `
+                  )
+                  .join("")}
+              </div>
+            </div>
+
             <div class="form-actions">
               <a href="${isEdit ? `#campaigns/${encodeURIComponent(campaignId)}` : "#campaigns"}" class="btn btn-secondary">
                 Cancel
@@ -579,6 +614,9 @@
             <span class="badge badge-category">Real-time</span>
           </div>
           <article class="card public-hero-card" style="padding: 26px;">
+            <div class="public-cover-frame" style="margin-bottom: 16px;">
+              <img id="prev-cover-img" src="/static/images/events-seasonal.webp" alt="Campaign cover preview" />
+            </div>
             <div class="public-hero-badges">
               <span class="badge badge-category" id="prev-type">seasonal_promo</span>
               ${statusBadge(existing ? existing.status : "draft")}
@@ -604,6 +642,16 @@
     const submitBtn = document.getElementById("save-campaign-btn");
 
     function updateLivePreview() {
+      const cover = resolveCoverAsset(
+        document.getElementById("cover_image").value || null,
+        form.campaign_type.value.trim()
+      );
+      const prevImg = document.getElementById("prev-cover-img");
+      if (prevImg) {
+        prevImg.src = cover.url;
+        prevImg.alt = cover.alt;
+      }
+
       document.getElementById("prev-title").textContent =
         form.title.value.trim() || "Your Campaign Title";
       document.getElementById("prev-business").textContent =
@@ -625,6 +673,17 @@
           : "Limited-time promotion";
     }
 
+    document.querySelectorAll(".cover-option").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedCoverId = btn.dataset.coverId || "";
+        document.getElementById("cover_image").value = selectedCoverId;
+        document.querySelectorAll(".cover-option").forEach((b) => {
+          b.classList.toggle("selected", b === btn);
+        });
+        updateLivePreview();
+      });
+    });
+
     form.addEventListener("input", updateLivePreview);
     updateLivePreview();
 
@@ -641,6 +700,7 @@
         call_to_action: form.call_to_action.value.trim(),
         start_date: form.start_date.value || null,
         end_date: form.end_date.value || null,
+        cover_image: document.getElementById("cover_image").value || null,
       };
 
       const slugVal = form.public_slug.value.trim();
@@ -697,6 +757,7 @@
       const c = await API.getCampaign(campaignId);
       const isPublished = c.status === "published";
       const isArchived = c.status === "archived";
+      const cover = resolveCoverAsset(c.cover_image, c.campaign_type);
       const publicUrl = `${window.location.origin}/c/${encodeURIComponent(c.public_slug)}`;
 
       contentEl.innerHTML = `
@@ -733,9 +794,13 @@
           </div>
         </div>
 
+        <div class="detail-hero-cover">
+          <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}" />
+        </div>
+
         <div class="detail-grid">
           <div class="card">
-            <h3 class="detail-section-label">Campaign Description</h3>
+            <h3 class="detail-section-label">Campaign Briefing &amp; Description</h3>
             <p class="detail-text">${escapeHtml(c.description)}</p>
 
             <h3 class="detail-section-label">Promotional Offer</h3>
@@ -879,6 +944,7 @@
       const c = await API.getCampaign(campaignId);
       const isLive = c.status === "published";
       const publicData = isLive ? await API.getPublicCampaign(c.public_slug) : c;
+      const cover = resolveCoverAsset(publicData.cover_image, publicData.campaign_type);
 
       contentEl.innerHTML = `
         <div class="toolbar">
@@ -903,6 +969,9 @@
         }
 
         <article class="card public-hero-card" style="max-width: 780px; margin: 0 auto;">
+          <div class="public-cover-frame">
+            <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}" />
+          </div>
           <div class="public-hero-badges">
             <span class="badge badge-category">${escapeHtml(publicData.campaign_type)}</span>
             ${statusBadge(c.status)}
@@ -1081,7 +1150,6 @@
   }
 
   setupMobileSidebar();
-  setupGlobalSearch();
   refreshApiHealthIndicator();
   window.addEventListener("hashchange", handleRoute);
   handleRoute();

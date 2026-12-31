@@ -3,7 +3,7 @@
  */
 (function () {
   const root = document.getElementById("public-campaign-root");
-  const { escapeHtml, formatDate, renderLoading, renderError } = window.LaunchDeskUI;
+  const { escapeHtml, formatDate, renderLoading, renderError, resolveCoverAsset } = window.LaunchDeskUI;
 
   async function init() {
     const parts = window.location.pathname.split("/").filter(Boolean);
@@ -18,10 +18,14 @@
 
     try {
       const c = await window.LaunchDeskAPI.getPublicCampaign(slug);
+      const cover = resolveCoverAsset(c.cover_image, c.campaign_type);
       document.title = `${c.title} — ${c.business_name}`;
 
       root.innerHTML = `
         <article class="card public-hero-card">
+          <div class="public-cover-frame">
+            <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}" />
+          </div>
           <div class="public-hero-badges">
             <span class="badge badge-category">${escapeHtml(c.campaign_type)}</span>
             <span class="badge badge-published">Published</span>

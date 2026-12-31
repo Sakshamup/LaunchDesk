@@ -95,5 +95,6 @@
       request(`/api/campaigns/${encodeURIComponent(id)}/unpublish`, { method: "POST" }),
     getPublicCampaign: (slug) =>
       request(`/api/public/campaigns/${encodeURIComponent(slug)}`),
+    listCovers: () => request("/api/public/covers"),
   };
 })(window);

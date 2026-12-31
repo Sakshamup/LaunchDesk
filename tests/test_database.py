@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from backend.app.core.cover_library import COVER_LIBRARY, resolve_cover_asset
 from backend.app.core.exceptions import (
     CampaignNotFoundError,
     DuplicateSlugError,
@@ -174,6 +175,65 @@ class TestDatabaseLayer(unittest.TestCase):
 
         with self.assertRaises(CampaignNotFoundError):
             self.repo.get_by_id("non-existent-id")
+
+    def test_safe_migration_preserves_existing_campaigns(self) -> None:
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            db_file = Path(tmp_dir) / "legacy.db"
+            raw_conn = sqlite3.connect(str(db_file))
+            raw_conn.execute(
+                """
+                CREATE TABLE campaigns (
+                    id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    business_name TEXT NOT NULL,
+                    campaign_type TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    offer_details TEXT NOT NULL,
+                    call_to_action TEXT NOT NULL,
+                    start_date TEXT,
+                    end_date TEXT,
+                    status TEXT NOT NULL DEFAULT 'draft',
+                    public_slug TEXT NOT NULL UNIQUE,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
+            raw_conn.execute(
+                """
+                INSERT INTO campaigns (
+                    id, title, business_name, campaign_type, description,
+                    offer_details, call_to_action, status, public_slug, created_at, updated_at
+                ) VALUES (
+                    'legacy-1', 'Legacy Campaign', 'Old Shop', 'coffee_cafe', 'Desc',
+                    '10% off', 'Claim', 'published', 'legacy-campaign', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+                )
+                """
+            )
+            raw_conn.commit()
+            raw_conn.close()
+
+            migrated_db = DatabaseManager(str(db_file))
+            migrated_db.initialize()
+            migrated_repo = SQLiteCampaignRepository(migrated_db)
+
+            preserved = migrated_repo.get_by_id("legacy-1")
+            self.assertEqual(preserved.title, "Legacy Campaign")
+            self.assertIsNone(preserved.cover_image)
+
+            updated = migrated_repo.update("legacy-1", {"cover_image": "coffee-cafe"})
+            self.assertEqual(updated.cover_image, "coffee-cafe")
+
+    def test_cover_library_validation_and_fallbacks(self) -> None:
+        self.assertEqual(len(COVER_LIBRARY), 8)
+        self.assertEqual(resolve_cover_asset(None, "bakery_promo").id, "bakery-dessert")
+        self.assertEqual(resolve_cover_asset(None, "coffee_shop").id, "coffee-cafe")
+        self.assertEqual(resolve_cover_asset("beauty-salon", "coffee_shop").id, "beauty-salon")
+
+        with self.assertRaises(ValidationError):
+            self.repo.create(_sample_payload(cover_image="nonexistent-cover"))
 
 
 if __name__ == "__main__":

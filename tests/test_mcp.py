@@ -182,11 +182,13 @@ class TestLaunchDeskMCPServer(unittest.TestCase):
                                 "start_date": "2026-04-01",
                                 "end_date": "2026-04-30",
                                 "public_slug": "claude-spring-launch",
+                                "cover_image": "coffee-cafe",
                             },
                         )
                         created_data = _parse_tool_json(created_res)
                         campaign_id = created_data["campaign"]["id"]
                         self.assertEqual(created_data["campaign"]["status"], "draft")
+                        self.assertEqual(created_data["campaign"]["cover_image"], "coffee-cafe")
 
                         # 3. list_campaigns
                         list_res = await session.call_tool("list_campaigns", {})
@@ -212,12 +214,17 @@ class TestLaunchDeskMCPServer(unittest.TestCase):
                                 "campaign_id": campaign_id,
                                 "title": "Claude Spring Launch Deluxe",
                                 "offer_details": "20% off first bouquet",
+                                "cover_image": "bakery-dessert",
                             },
                         )
                         upd_data = _parse_tool_json(upd_res)
                         self.assertEqual(
                             upd_data["campaign"]["title"],
                             "Claude Spring Launch Deluxe",
+                        )
+                        self.assertEqual(
+                            upd_data["campaign"]["cover_image"],
+                            "bakery-dessert",
                         )
 
                         # 6. publish_campaign

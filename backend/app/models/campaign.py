@@ -30,6 +30,7 @@ class Campaign:
     public_slug: str
     created_at: str
     updated_at: str
+    cover_image: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the campaign to a plain dictionary."""
