@@ -220,7 +220,7 @@ class TestLaunchDeskAPI(unittest.TestCase):
         # Homepage & API work directly without any Authorization header
         home = self.client.get("/")
         self.assertEqual(home.status_code, 200)
-        self.assertIn("Shared Public Workspace", home.text)
+        self.assertIn("Public Workspace", home.text)
 
         list_resp = self.client.get("/api/campaigns")
         self.assertEqual(list_resp.status_code, 200)

@@ -1,5 +1,5 @@
 /**
- * Standalone public campaign page controller (/c/{slug}).
+ * Standalone public campaign landing page controller (/c/{slug}).
  */
 (function () {
   const root = document.getElementById("public-campaign-root");
@@ -44,7 +44,7 @@
                   : "Limited-time promotion"
               }
             </div>
-            <button type="button" class="btn btn-primary" id="public-cta-btn">
+            <button type="button" class="btn btn-primary btn-lg" id="public-cta-btn">
               ${escapeHtml(c.call_to_action)}
             </button>
           </div>
@@ -61,9 +61,15 @@
     } catch (err) {
       root.innerHTML = `
         <div class="card empty-state">
-          <h2>Campaign Not Available</h2>
+          <div class="empty-state-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <h3>Campaign Not Available</h3>
           <p>${escapeHtml(err.message || "This campaign is not published or does not exist.")}</p>
-          <a href="/" class="btn btn-primary">Return to LaunchDesk</a>
         </div>
       `;
     }

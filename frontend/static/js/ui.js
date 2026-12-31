@@ -1,5 +1,5 @@
 /**
- * Reusable UI helpers: escaping, formatting, loading states, toasts, and modals.
+ * Reusable UI helpers: escaping, formatting, loading skeletons, toasts, and modals.
  */
 (function (global) {
   function escapeHtml(value) {
@@ -30,9 +30,11 @@
 
   function renderLoading(message = "Loading...") {
     return `
-      <div class="card loading-card">
-        <div class="spinner" aria-hidden="true"></div>
-        <p>${escapeHtml(message)}</p>
+      <div class="card loading-card" aria-busy="true" aria-label="${escapeHtml(message)}">
+        <div class="skeleton skeleton-badge" style="margin: 0 auto 16px;"></div>
+        <div class="skeleton skeleton-title" style="margin: 0 auto 12px;"></div>
+        <div class="skeleton skeleton-line" style="margin: 0 auto 8px; width: 70%;"></div>
+        <div class="skeleton skeleton-line" style="margin: 0 auto; width: 45%;"></div>
       </div>
     `;
   }
