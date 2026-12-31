@@ -15,9 +15,9 @@ services:
       - key: LOG_LEVEL
         value: INFO
       - key: BASE_URL
-        value: https://launchdesk.onrender.com
+        value: https://launchdesk-v1uq.onrender.com
       - key: CORS_ORIGINS
-        value: https://launchdesk.onrender.com
+        value: https://launchdesk-v1uq.onrender.com
       - key: RATE_LIMIT_PER_MINUTE
         value: "120"
       - key: API_AUTH_TOKEN
