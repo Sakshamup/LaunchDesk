@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LaunchDesk — Public Campaign</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body class="public-body">
+  <div class="public-shell">
+    <header class="public-topbar">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true">LD</span>
+        <span class="brand-text">
+          <strong>LaunchDesk</strong>
+        </span>
+      </a>
+      <a href="/" class="btn btn-secondary btn-sm">Open Dashboard</a>
+    </header>
+
+    <main id="public-campaign-root" class="public-main">
+      <div class="card loading-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading campaign...</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/ui.js"></script>
+  <script src="/static/js/public.js"></script>
+</body>
+</html>

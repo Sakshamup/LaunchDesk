@@ -1,0 +1,1 @@
+"""LaunchDesk FastAPI application package."""
