@@ -2,6 +2,7 @@ services:
   - type: web
     name: launchdesk
     runtime: docker
+    region: singapore
     plan: free
     healthCheckPath: /api/health
     envVars:
@@ -30,6 +31,7 @@ services:
 
 databases:
   - name: launchdesk-db
+    region: singapore
     plan: free
     databaseName: launchdesk
     user: launchdesk
